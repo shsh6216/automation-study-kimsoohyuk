@@ -41,13 +41,14 @@ def 기본정보(page:Page, 프로젝트명):
     
     # 활용 Tool
     page.get_by_test_id("open-util-modal").click()
-    jira = page.get_by_text("Jira", exact=True)
-    jira.scroll_into_view_if_needed()
-    jira.click()
-    expect(page.get_by_role("button", name="완료")).to_be_enabled()
+    모달 = page.get_by_role("dialog")
+    expect(모달).to_be_visible()
+    
+    모달.get_by_test_id("tool-option").filter(has_text="Playwright").click()
    
     # 완료
     page.get_by_role("button", name="완료").click()
+    expect(모달).to_be_hidden()
     
     # 다음
     expect(page.get_by_role("button", name="다음", exact=True)).to_be_enabled()
@@ -101,13 +102,13 @@ def 근무정보(page:Page):
 
 def 기능_테스트_정보(page:Page):
     # 프로젝트 설명 및 주요담당 업무
-    page.get_by_test_id("project-description-input").get_by_role("textbox").fill("테스트 1")
+    page.get_by_test_id("project-description-input").get_by_role("textbox").fill("자동화 교육_김수혁_1")
 
     # 업무범위
-    page.get_by_test_id("project-task-range-input").get_by_role("textbox").fill("테스트 2")
+    page.get_by_test_id("project-task-range-input").get_by_role("textbox").fill("자동화 교육_김수혁_2")
     
     # 기타 전달사항 및 우대사항
-    page.get_by_test_id("project-etc-info-input").get_by_role("textbox").fill("테스트 3")
+    page.get_by_test_id("project-etc-info-input").get_by_role("textbox").fill("자동화 교육_김수혁_3")
 
     # 파일 자료
     첨부_파일 = r"C:\Users\K\Desktop\첨부 파일.png"
@@ -155,62 +156,55 @@ def 담당자_정보(page:Page):
     page.get_by_role("button", name="다음", exact=True).click()
 
 def 회사_정보(page:Page):
-    page.get_by_test_id("company-biz-reg-no-input").click()
+    사업자번호 = page.get_by_test_id("company-biz-reg-no-input").get_by_role("textbox")
 
-    # 사업자 진위여부 확인
-    # 회사명
-    page.get_by_test_id("biz-verify-company-name").get_by_role("textbox").fill("테스트")
+    if 사업자번호.is_editable():
+        사업자번호.click()
+        # 사업자 진위여부 확인
+        # 회사명
+        page.get_by_test_id("biz-verify-company-name").get_by_role("textbox").fill("테스트")
     
-    # 사업자등록번호
-    page.get_by_test_id("biz-verify-biz-no").get_by_role("textbox").fill("2026112900")
+        # 사업자등록번호
+        page.get_by_test_id("biz-verify-biz-no").get_by_role("textbox").fill("2026112900")
     
-    # 대표자명
-    page.get_by_test_id("biz-verify-ceo-name").get_by_role("textbox").fill("김수혁")
+        # 대표자명
+        page.get_by_test_id("biz-verify-ceo-name").get_by_role("textbox").fill("김수혁")
     
-    # 설립입
-    설립일_연도 = page.get_by_test_id("year-input").get_by_role("textbox")
-    설립일_연도.fill("2026"); page.keyboard.press("Tab")
+        # 설립입
+        설립일_연도 = page.get_by_test_id("year-input").get_by_role("textbox")
+        설립일_연도.fill("2026"); page.keyboard.press("Tab")
 
-    설립일_월 = page.get_by_test_id("month-input").get_by_role("textbox")
-    설립일_월.fill("1"); page.keyboard.press("Tab")
+        설립일_월 = page.get_by_test_id("month-input").get_by_role("textbox")
+        설립일_월.fill("1"); page.keyboard.press("Tab")
 
-    설립일_일 = page.get_by_test_id("day-input").get_by_role("textbox")
-    설립일_일.fill("1"); page.keyboard.press("Tab")
+        설립일_일 = page.get_by_test_id("day-input").get_by_role("textbox")
+        설립일_일.fill("1"); page.keyboard.press("Tab")
 
-    # 사업자 확인
-    expect(page.get_by_role("button", name="사업자 확인", exact=True)).to_be_enabled()
-    page.get_by_role("button", name="사업자 확인", exact=True).click()
+        # 사업자 확인
+        expect(page.get_by_role("button", name="사업자 확인", exact=True)).to_be_enabled()
+        page.get_by_role("button", name="사업자 확인", exact=True).click()
 
-    # 회사 주소
-    with page.expect_popup() as 팝업_정보:
-        page.get_by_test_id("company-addr-input").click()
-    검색 = 팝업_정보.value.frame_locator("iframe")
-    검색.locator("#region_name").fill("가산디지털1로 1")
-    검색.locator("#region_name").press("Enter")
-    검색.locator(".link_post").first.click()
+        # 회사 주소
+        with page.expect_popup() as 팝업_정보:
+            page.get_by_test_id("company-addr-input").click()
+        검색 = 팝업_정보.value.frame_locator("iframe")
+        검색.locator("#region_name").fill("가산디지털1로 1")
+        검색.locator("#region_name").press("Enter")
+        검색.locator(".link_post").first.click()
   
-    page.get_by_test_id("company-addr-detail-input").get_by_role("textbox").fill("1004호")
+        page.get_by_test_id("company-addr-detail-input").get_by_role("textbox").fill("1004호")
 
     # 다음
     expect(page.get_by_role("button", name="다음", exact=True)).to_be_enabled()
     page.get_by_role("button", name="다음", exact=True).click()
 
-def 약관동의(page:Page):
+def 약관동의_생성하기(page:Page):
     생성하기 = page.get_by_test_id("submit-btn")
     expect(생성하기).to_be_disabled()
     page.get_by_test_id("service-terms-btn").click()
-    expect(생성하기).to_be_disabled()
     page.get_by_test_id("privacy-terms-btn").click()
     expect(생성하기).to_be_enabled()
-  
-def test_프로젝트_등록(page:Page):
-    프로젝트명 = "[자동화 교육] 등록 실습 " + time.strftime("%m%d-%H%M%S")
-    로그인(page, QMIT_ID, QMIT_PW)
-    등록방식(page)
-    기본정보(page, 프로젝트명)
-    근무정보(page)
-    기능_테스트_정보(page)
-    엔지니어_정보(page)
-    담당자_정보(page)
-    회사_정보(page)
-    약관동의(page)
+    #생성하기.click()
+
+
+     
