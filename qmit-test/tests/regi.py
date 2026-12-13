@@ -1,9 +1,8 @@
-import pytest
 import os
 from dotenv import load_dotenv
 from playwright.sync_api import Page, expect
-import time
-import re
+from datetime import date, timedelta
+import logging
 
 load_dotenv()
 
@@ -23,14 +22,16 @@ def 로그인(page:Page, QMIT_ID : str, QMIT_PW : str):
 def 등록방식(page:Page):
     page.get_by_role("button", name="프로젝트 등록", exact=True).click()
     page.get_by_test_id("project-registration-type-quote-request-btn").click()
-    
-    # 다음
     expect(page.get_by_role("button", name="다음", exact=True)).to_be_enabled()
+
+    # 다음
     page.get_by_role("button", name="다음", exact=True).click()
+    expect(page.get_by_test_id("project-name-input")).to_be_visible()
 
 def 기본정보(page:Page, 프로젝트명):
     # 프로젝트 명
     page.get_by_test_id("project-name-input").get_by_role("textbox").fill(프로젝트명)
+    expect(page.get_by_test_id("project-name-input").get_by_role("textbox")).to_have_value(프로젝트명)
 
     # 검증 서비스
     page.get_by_test_id("job-div-cd-chips").get_by_role("button", name="기능 테스트", exact=True).click()
@@ -38,6 +39,7 @@ def 기본정보(page:Page, 프로젝트명):
     # 검증 대상
     page.get_by_test_id("task-div-cd-chips").get_by_role("button", name="#WEB", exact=True).click()
     page.get_by_test_id("task-div-cd-chips").get_by_role("button", name="#AI", exact=True).click()
+    expect(page.get_by_role("button", name="다음", exact=True)).to_be_enabled()
     
     # 활용 Tool
     page.get_by_test_id("open-util-modal").click()
@@ -51,30 +53,30 @@ def 기본정보(page:Page, 프로젝트명):
     expect(모달).to_be_hidden()
     
     # 다음
-    expect(page.get_by_role("button", name="다음", exact=True)).to_be_enabled()
     page.get_by_role("button", name="다음", exact=True).click()
+    expect(page.get_by_test_id("start-day-picker")).to_be_visible()
 
 def 근무정보(page:Page):
     # 희망 근무일
     근무일_연도 = page.get_by_test_id("start-day-picker").get_by_test_id("year-input").get_by_role("textbox")
-    근무일_연도.fill("2027"); page.keyboard.press("Tab")
+    근무일_연도.fill((date.today()+ timedelta(365)).strftime('%Y')); page.keyboard.press("Tab")
     
     근무일_월 = page.get_by_test_id("start-day-picker").get_by_test_id("month-input").get_by_role("textbox")
-    근무일_월.fill("12"); page.keyboard.press("Tab")
+    근무일_월.fill(date.today().strftime('%m')); page.keyboard.press("Tab")
 
     근무일_일 = page.get_by_test_id("start-day-picker").get_by_test_id("day-input").get_by_role("textbox")
-    근무일_일.fill("30"); page.keyboard.press("Tab")
+    근무일_일.fill(date.today().strftime('%d')); page.keyboard.press("Tab")
     
     # 모집 마감일
     마감일_연도 = page.get_by_test_id("rcrt-end-day-picker").get_by_test_id("year-input").get_by_role("textbox")
-    마감일_연도.fill("2027"); page.keyboard.press("Tab")
+    마감일_연도.fill(date.today().strftime('%Y')); page.keyboard.press("Tab")
 
     마감일_월 = page.get_by_test_id("rcrt-end-day-picker").get_by_test_id("month-input").get_by_role("textbox")
-    마감일_월.fill("1"); page.keyboard.press("Tab")
+    마감일_월.fill(date.today().strftime('%m')); page.keyboard.press("Tab")
     
     마감일_일 = page.get_by_test_id("rcrt-end-day-picker").get_by_test_id("day-input").get_by_role("textbox")
-    마감일_일.fill("1"); page.keyboard.press("Tab")
-    
+    마감일_일.fill(date.today().strftime('%d')); page.keyboard.press("Tab")
+
     # 예상 기간
     기간 = page.get_by_test_id("pird-div-cd-select")
     기간.get_by_role("combobox").click()
@@ -83,7 +85,17 @@ def 근무정보(page:Page):
     예상기간.fill("2"); page.keyboard.press("Tab")
    
     # 근무방식
-    page.get_by_test_id("work-div-cd-radio").get_by_text("비상주", exact=True).click()
+    page.get_by_test_id("work-div-cd-radio").get_by_text("상주", exact=True).click()
+  
+    # 회사 주소
+    with page.expect_popup() as 팝업_정보:
+        page.get_by_test_id("addr-input").click()
+    검색 = 팝업_정보.value.frame_locator("iframe")
+    검색.locator("#region_name").fill("가산디지털1로 1")
+    검색.locator("#region_name").press("Enter")
+    검색.locator(".link_post").first.click()
+      
+    page.get_by_test_id("addr-detail-input").get_by_role("textbox").fill("1004호")
 
     # 근무시간
     출근시간_시간 = page.get_by_test_id("work-start-time-picker").get_by_test_id("hour-input").get_by_role("textbox")
@@ -95,10 +107,12 @@ def 근무정보(page:Page):
     퇴근시간_시간.fill("7"); page.keyboard.press("Tab")
     퇴근시간_분 = page.get_by_test_id("work-end-time-picker").get_by_test_id("minute-input").get_by_role("textbox")
     퇴근시간_분.fill("0"); page.keyboard.press("Tab")
+    expect(page.get_by_role("button", name="다음", exact=True)).to_be_enabled()
 
     # 다음
-    expect(page.get_by_role("button", name="다음", exact=True)).to_be_enabled()
     page.get_by_role("button", name="다음", exact=True).click()
+    expect(page.get_by_test_id("project-description-input")).to_be_visible()
+
 
 def 기능_테스트_정보(page:Page):
     # 프로젝트 설명 및 주요담당 업무
@@ -111,16 +125,17 @@ def 기능_테스트_정보(page:Page):
     page.get_by_test_id("project-etc-info-input").get_by_role("textbox").fill("자동화 교육_김수혁_3")
 
     # 파일 자료
-    첨부_파일 = r"C:\Users\K\Desktop\첨부 파일.png"
-    page.get_by_test_id("project-files-input").set_input_files(첨부_파일)
-    expect(page.get_by_test_id("attached-file")).to_have_text("첨부 파일.png")
+    filepath = os.path.join(os.path.dirname(__file__), "fixtures", "Sample.jpg")
+    page.get_by_test_id("project-files-input").set_input_files(filepath )
+    expect(page.get_by_test_id("attached-file")).to_have_text("Sample.jpg")
 
     # 첨부 파일 삭제
     page.get_by_test_id("attached-file").locator("svg.cursor-pointer").click()
+    expect(page.get_by_role("button", name="다음", exact=True)).to_be_enabled()
 
     # 다음
-    expect(page.get_by_role("button", name="다음", exact=True)).to_be_enabled()
     page.get_by_role("button", name="다음", exact=True).click()
+    expect(page.get_by_test_id("engineer.junior.count.input")).to_be_visible()
 
 def 엔지니어_정보(page:Page):
     page.get_by_text("필요한 인원만 알고 있어요", exact=True).click()
@@ -156,10 +171,11 @@ def 담당자_정보(page:Page):
     page.get_by_role("button", name="다음", exact=True).click()
 
 def 회사_정보(page:Page):
-    사업자번호 = page.get_by_test_id("company-biz-reg-no-input").get_by_role("textbox")
+    사업자_등록번호 = page.get_by_test_id("company-biz-reg-no-input").get_by_role("textbox")
 
-    if 사업자번호.is_editable():
-        사업자번호.click()
+    if 사업자_등록번호.is_editable():
+        logging.info("사업자 등록번호 입력 가능 확인")
+        사업자_등록번호.click()
         # 사업자 진위여부 확인
         # 회사명
         page.get_by_test_id("biz-verify-company-name").get_by_role("textbox").fill("테스트")
@@ -194,6 +210,9 @@ def 회사_정보(page:Page):
   
         page.get_by_test_id("company-addr-detail-input").get_by_role("textbox").fill("1004호")
 
+    else:
+        logging.info("사업자 등록번호가 이미 등록되어 있습니다.")
+
     # 다음
     expect(page.get_by_role("button", name="다음", exact=True)).to_be_enabled()
     page.get_by_role("button", name="다음", exact=True).click()
@@ -204,7 +223,7 @@ def 약관동의_생성하기(page:Page):
     page.get_by_test_id("service-terms-btn").click()
     page.get_by_test_id("privacy-terms-btn").click()
     expect(생성하기).to_be_enabled()
-    #생성하기.click()
+    생성하기.click()
 
 
      
