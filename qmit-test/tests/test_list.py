@@ -24,19 +24,22 @@ def test_목록_모든_쪽_제목(page:Page):
     마지막_쪽 = int(page.locator(".last-button").inner_text())
     
     for 쪽 in range(1, 마지막_쪽 + 1):
-        page.goto(f"{BASE_URL}/project-list?pageNo={쪽}")
+        page.get_by_role("button", name=str(쪽), exact=True).click()
 
         카드 = page.get_by_test_id("project-list-item")
         expect(카드.first).to_be_visible()
 
         for 한_장 in 카드.all():
-            제목 = 한_장.locator("p.mt-4").inner_text().strip()
+            제목 = 한_장.locator("p.mt-4")
+            카드_제목 = 제목.inner_text().strip()
+            
+            expect(제목).not_to_have_text("")
 
-            if 제목 == "":
+            if 카드_제목 == "":
                 빈_제목 +=1
 
-            elif "�" in 제목:
-                깨진_제목.append(제목)
+            elif "�" in 카드_제목:
+                깨진_제목.append(카드_제목)
 
     print(f"{마지막_쪽}쪽 검사. 빈 제목 {빈_제목}건, 깨진 제목 {깨진_제목}")
 
